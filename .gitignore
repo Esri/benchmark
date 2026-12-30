@@ -5,7 +5,7 @@
 *.exe
 *.dylib
 *.cmake
-!/cmake/*.cmake
+!/cmake/**/*.cmake
 !/test/AssemblyTests.cmake
 *~
 *.swp
@@ -46,6 +46,7 @@ rules.ninja
 
 # bazel output symlinks.
 bazel-*
+MODULE.bazel.lock
 
 # out-of-source build top-level folders.
 build/
@@ -65,6 +66,10 @@ CMakeSettings.json
 # Python build stuff
 dist/
 *.egg-info*
+uv.lock
+
+# Rust build stuff
+/bindings/rust/target/
 
 # RTC ignores
 # Premake generated files #

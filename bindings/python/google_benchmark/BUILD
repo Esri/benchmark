@@ -1,30 +1,27 @@
-load("//bindings/python:build_defs.bzl", "py_extension")
+load("@nanobind_bazel//:build_defs.bzl", "nanobind_extension", "nanobind_stubgen")
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
 
 py_library(
     name = "google_benchmark",
     srcs = ["__init__.py"],
+    data = [":_benchmark"],
+    imports = [".."],
     visibility = ["//visibility:public"],
-    deps = [
-        ":_benchmark",
-    ],
+    deps = select({
+        "@nanobind_bazel//:with_split_mode": ["@nanobind_bazel//:nanobind_backend"],
+        "//conditions:default": [],
+    }),
 )
 
-py_extension(
+nanobind_extension(
     name = "_benchmark",
     srcs = ["benchmark.cc"],
-    copts = [
-        "-fexceptions",
-        "-fno-strict-aliasing",
-    ],
-    features = [
-        "-use_header_modules",
-        "-parse_headers",
-    ],
-    deps = [
-        "//:benchmark",
-        "@nanobind",
-        "@python_headers",
-    ],
+    deps = ["//:benchmark"],
+)
+
+nanobind_stubgen(
+    name = "benchmark_stubgen",
+    module = ":_benchmark",
 )
 
 py_test(
@@ -37,4 +34,3 @@ py_test(
         ":google_benchmark",
     ],
 )
-

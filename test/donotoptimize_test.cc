@@ -1,10 +1,11 @@
 #include <cstdint>
 
-#include "benchmark/benchmark.h"
+#include "benchmark/benchmark_api.h"
+#include "benchmark/utils.h"
 
 namespace {
 #if defined(__GNUC__)
-std::int64_t double_up(const std::int64_t x) __attribute__((const));
+std::int64_t double_up(std::int64_t x) __attribute__((const));
 #endif
 std::int64_t double_up(const std::int64_t x) { return x * 2; }
 }  // namespace
@@ -26,7 +27,30 @@ struct BitRef {
   BitRef(int i, unsigned char& b) : index(i), byte(b) {}
 };
 
-int main(int, char*[]) {
+// A type with a const data member cannot be an asm output operand; passing one
+// to DoNotOptimize used to fail to compile. See issue #1997.
+struct ConstMember {
+  ConstMember() : value() {}
+  const int value;
+};
+
+// Same, but too large to be passed in a register.
+struct BigConstMember {
+  BigConstMember() : value(), padding() {}
+  const int value;
+  int padding[16];
+};
+
+// DoNotOptimize is typically reached through a deduced non-const reference,
+// which is how the types above escape the deprecated const-ref overload.
+template <class Tp>
+void PassByReference(Tp& value) {
+  benchmark::DoNotOptimize(value);
+}
+
+int main(int argc, char* argv[]) {
+  benchmark::MaybeReenterWithoutASLR(argc, argv);
+
   // this test verifies compilation of DoNotOptimize() for some types
 
   char buffer1[1] = "";
@@ -61,4 +85,17 @@ int main(int, char*[]) {
   // These tests are to e
   BitRef lval = BitRef::Make();
   benchmark::DoNotOptimize(lval);
+
+  // Check that accept rvalue.
+  benchmark::DoNotOptimize(BitRef::Make());
+
+  ConstMember cm;
+  benchmark::DoNotOptimize(cm);
+  PassByReference(cm);
+  benchmark::DoNotOptimize(ConstMember());
+
+  BigConstMember bcm;
+  benchmark::DoNotOptimize(bcm);
+  PassByReference(bcm);
+  benchmark::DoNotOptimize(BigConstMember());
 }
